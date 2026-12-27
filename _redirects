@@ -1,3 +1,0 @@
-# Thay BOT_HTTPS bằng địa chỉ HTTPS của bot, ví dụ https://bot.ten-mien.com (không có / ở cuối)
-/admin         BOT_HTTPS/admin        200
-/api/*         BOT_HTTPS/api/:splat   200
