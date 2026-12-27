@@ -2057,6 +2057,10 @@
     document.head.appendChild(st);
   }
 
+  function safeUrl(u) {
+    return /^\s*(javascript|data|vbscript):/i.test(u || '') ? '' : String(u || '');
+  }
+
   function toolCard(t) {
     const plats = (t.platforms || []).map(k => PLATFORM[k]).filter(Boolean).join(' / ') || 'Đa nền tảng';
     const maint = t.status === 'maintenance';
@@ -2072,14 +2076,14 @@
           <span class="flex items-center gap-2">${t.label === 'new' ? '<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-purple-100 text-purple-700">Mới</span>' : t.label === 'recommended' ? '<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">Khuyên dùng</span>' : ''}<span class="text-xs text-slate-400">${esc(t.version)}</span></span>
         </div>
         <div class="flex items-center space-x-3">
-          ${t.logo ? `<img src="${esc(t.logo)}" alt="${esc(t.name)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0">` : ''}
+          ${t.logo ? `<img src="${esc(safeUrl(t.logo))}" alt="${esc(t.name)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0">` : ''}
           <h3 class="font-bold text-xl text-slate-900">${esc(t.name)}</h3>
         </div>
         ${t.description ? `<p class="text-sm text-slate-500 mt-3 leading-relaxed">${esc(t.description)}</p>` : ''}
       </div>
       ${btn}`;
     const dl = card.querySelector('.dyn-dl');
-    if (dl) dl.onclick = () => openWaitingPage(t.name, t.version, t.logo, t.downloadUrl);
+    if (dl) dl.onclick = () => openWaitingPage(t.name, t.version, safeUrl(t.logo), safeUrl(t.downloadUrl));
     return card;
   }
 
@@ -2131,7 +2135,7 @@
           <span class="font-semibold text-slate-900">${esc(s.game)}</span>
           <button class="dyn-copy px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white text-sm font-medium rounded-xl transition-all duration-200 shrink-0">Sao chép Script</button>
         </div>
-        ${s.keyLink ? `
+        ${s.keyLink && safeUrl(s.keyLink) ? `
         <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
           <span class="text-xs font-medium text-slate-500 shrink-0">Link Get Key:</span>
           <span class="flex-1 min-w-0 text-xs text-purple-700 truncate">${esc(s.keyLink)}</span>
