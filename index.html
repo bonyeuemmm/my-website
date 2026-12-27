@@ -2041,7 +2041,7 @@
 (function () {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const PLATFORM = { ios: 'iOS', android: 'Android', pc: 'PC', cloud: 'Cloud Phone' };
-  const BADGE = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800';
+  const ICON = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>';
 
   function applyTheme(theme) {
     const p = theme.primary, a = theme.accent;
@@ -2063,13 +2063,13 @@
     const btn = maint
       ? `<button disabled class="w-full text-center py-3 bg-slate-200 text-slate-500 font-medium text-sm rounded-xl cursor-not-allowed">Đang bảo trì</button>`
       : `<button class="dyn-dl w-full text-center py-3 bg-purple-700 hover:bg-purple-800 text-white font-medium text-sm rounded-xl transition-all duration-200">Tải xuống</button>`;
-    const wrap = document.createElement('div');
-    wrap.className = 'searchable-card bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-6';
-    wrap.innerHTML = `
+    const card = document.createElement('div');
+    card.className = 'searchable-card bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-6';
+    card.innerHTML = `
       <div>
         <div class="flex items-center justify-between mb-4">
-          <span class="${BADGE}">${esc(plats)}</span>
-          <span class="text-xs text-slate-400">${esc(t.version)}</span>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">${esc(plats)}</span>
+          <span class="flex items-center gap-2">${t.label === 'new' ? '<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-purple-100 text-purple-700">Mới</span>' : t.label === 'recommended' ? '<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">Khuyên dùng</span>' : ''}<span class="text-xs text-slate-400">${esc(t.version)}</span></span>
         </div>
         <div class="flex items-center space-x-3">
           ${t.logo ? `<img src="${esc(t.logo)}" alt="${esc(t.name)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0">` : ''}
@@ -2078,20 +2078,45 @@
         ${t.description ? `<p class="text-sm text-slate-500 mt-3 leading-relaxed">${esc(t.description)}</p>` : ''}
       </div>
       ${btn}`;
-    const dl = wrap.querySelector('.dyn-dl');
+    const dl = card.querySelector('.dyn-dl');
     if (dl) dl.onclick = () => openWaitingPage(t.name, t.version, t.logo, t.downloadUrl);
-    return wrap;
+    return card;
   }
 
-  function renderSection(sectionId, tools) {
-    const section = document.getElementById(sectionId);
-    if (!section) return;
-    Array.from(section.children).slice(1).forEach(c => c.classList.add('hidden'));
-    const box = document.createElement('div');
-    box.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
-    tools.forEach(t => box.appendChild(toolCard(t)));
-    if (!tools.length) box.innerHTML = '<p class="text-sm text-slate-500">Chưa có mục nào.</p>';
-    section.appendChild(box);
+  // Xóa nút và mục cứng (Executor, Mods APK), rồi vẽ lại theo mục trong admin
+  function buildSections(sections, tools) {
+    const navHome = document.getElementById('nav-home');
+    const contentScript = document.getElementById('content-script');
+    if (!navHome || !contentScript) return;
+    const navParent = navHome.parentElement;
+    const contentParent = contentScript.parentElement;
+
+    ['executor', 'apk'].forEach(id => {
+      document.getElementById('nav-' + id)?.remove();
+      document.getElementById('content-' + id)?.remove();
+    });
+
+    const navAnchor = document.getElementById('nav-script');
+    sections.forEach(sec => {
+      const btn = document.createElement('button');
+      btn.id = 'nav-' + sec.id;
+      btn.setAttribute('onclick', `selectTab('${sec.id}')`);
+      btn.className = 'sidebar-btn nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200';
+      btn.innerHTML = `${ICON}<span>${esc(sec.title)}</span>`;
+      navParent.insertBefore(btn, navAnchor);
+
+      const section = document.createElement('section');
+      section.id = 'content-' + sec.id;
+      section.className = 'tab-content hidden space-y-8';
+      const items = tools.filter(t => t.category === sec.id);
+      section.innerHTML = `<div><h2 class="text-2xl font-semibold text-slate-900">${esc(sec.title)}</h2></div>`;
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
+      items.forEach(t => grid.appendChild(toolCard(t)));
+      if (!items.length) grid.innerHTML = '<p class="text-sm text-slate-500">Chưa có công cụ nào.</p>';
+      section.appendChild(grid);
+      contentParent.insertBefore(section, contentScript);
+    });
   }
 
   function renderScripts(scripts) {
@@ -2103,9 +2128,7 @@
       card.className = 'searchable-card bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3';
       card.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span class="font-semibold text-slate-900">${esc(s.game)}</span>
-          </div>
+          <span class="font-semibold text-slate-900">${esc(s.game)}</span>
           <button class="dyn-copy px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white text-sm font-medium rounded-xl transition-all duration-200 shrink-0">Sao chép Script</button>
         </div>
         ${s.keyLink ? `
@@ -2122,18 +2145,16 @@
     if (!scripts.length) list.innerHTML = '<p class="text-sm text-slate-500">Chưa có script nào.</p>';
   }
 
-  // Không ghi đè nội dung cứng nếu không tải được dữ liệu từ bot
+  // Không đổi gì nếu không tải được dữ liệu từ bot
   fetch('/api/site', { cache: 'no-store' })
     .then(r => r.ok ? r.json() : Promise.reject())
     .then(d => {
       if (!d || !d.success) return;
       if (d.theme) applyTheme(d.theme);
-      const tools = d.tools || [];
-      renderSection('content-executor', tools.filter(t => t.category !== 'apk'));
-      renderSection('content-apk', tools.filter(t => t.category === 'apk'));
+      buildSections(d.sections || [], d.tools || []);
       renderScripts(d.scripts || []);
     })
-    .catch(() => { /* giữ nội dung cứng */ });
+    .catch(() => { /* giữ nội dung cũ */ });
 })();
 </script>
 </body>
