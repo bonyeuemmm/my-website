@@ -1,0 +1,2 @@
+/admin         https://painwebsite.wispbyte.app/admin        200
+/api/*         https://painwebsite.wispbyte.app/api/:splat   200
